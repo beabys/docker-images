@@ -35,18 +35,27 @@ jobs:
         run: |
           # Parse version and detect latest from tag name
           # Tag format: php/x.y.z-fpm or php/x.y.z-latest-fpm
-          TAG_NAME=${{ github.ref_name }}
-          # Extract version (remove php/ prefix and -fpm suffix)
-          VERSION=$(echo "$TAG_NAME" | cut -d / -f 2 | sed 's/-fpm//')
-          # Check if -latest suffix exists
-          if echo "$VERSION" | grep -q "\-latest"; then
-            VERSION_WITHOUT_LATEST=$(echo "$VERSION" | sed 's/-latest//')
-            echo "VERSION=$VERSION_WITHOUT_LATEST" >> $GITHUB_OUTPUT
-            echo "LATEST=true" >> $GITHUB_OUTPUT
-          else
-            echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-            echo "LATEST=false" >> $GITHUB_OUTPUT
-          fi
+          TAG_NAME="${GITHUB_REF_NAME}"   # same value as github.ref_name
+          # Remove the php/ prefix -> x.y.z-fpm or x.y.z-latest-fpm
+          TAG_PART="${TAG_NAME#php/}"
+          LATEST=false
+          case "$TAG_PART" in
+            *-latest-fpm)
+              VERSION="${TAG_PART%-latest-fpm}"
+              LATEST=true
+              ;;
+            *-fpm)
+              VERSION="${TAG_PART%-fpm}"
+              ;;
+            *)
+              echo "Unsupported tag format: ${TAG_NAME} (expected php/x.y.z-fpm or php/x.y.z-latest-fpm)" >&2
+              exit 1
+              ;;
+          esac
+          # Base image must stay FPM: php:<ver>-fpm
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "PHP_FPM_VERSION=${VERSION}-fpm" >> "$GITHUB_OUTPUT"
+          echo "LATEST=${LATEST}" >> "$GITHUB_OUTPUT"
       -
         name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -54,19 +63,20 @@ jobs:
         name: Build php-grpc version
         run: |
           VERSION=${{ steps.get_version.outputs.VERSION }}
+          PHP_FPM_VERSION=${{ steps.get_version.outputs.PHP_FPM_VERSION }}
           LATEST=${{ steps.get_version.outputs.LATEST }}
-          echo "Building for VERSION=${VERSION}, LATEST=${LATEST}"
+          echo "Building for VERSION=${VERSION}, PHP_FPM_VERSION=${PHP_FPM_VERSION}, LATEST=${LATEST}"
           if [ "$LATEST" = "true" ]; then
             docker buildx build \
-              --build-arg="PHP_FPM_VERSION=${VERSION}" \
+              --build-arg="PHP_FPM_VERSION=${PHP_FPM_VERSION}" \
               --platform linux/amd64,linux/arm64 \
-              --tag ${{ github.repository_owner }}/php-grpc:${VERSION}-grpc \
+              --tag ${{ github.repository_owner }}/php-grpc:${VERSION}-fpm-grpc \
               --tag ${{ github.repository_owner }}/php-grpc:latest \
               --file php/Dockerfile-php-grpc --push .
           else
             docker buildx build \
-              --build-arg="PHP_FPM_VERSION=${VERSION}" \
+              --build-arg="PHP_FPM_VERSION=${PHP_FPM_VERSION}" \
               --platform linux/amd64,linux/arm64 \
-              --tag ${{ github.repository_owner }}/php-grpc:${VERSION}-grpc \
+              --tag ${{ github.repository_owner }}/php-grpc:${VERSION}-fpm-grpc \
               --file php/Dockerfile-php-grpc --push .
           fi

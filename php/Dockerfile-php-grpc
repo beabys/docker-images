@@ -1,12 +1,18 @@
 ARG PHP_FPM_VERSION=8.1.19-fpm
+ARG GRPC_VERSION=1.86.0
 
 # Builder: full image with build deps to compile grpc
 FROM --platform=${BUILDPLATFORM} php:${PHP_FPM_VERSION} AS builder
+
+# PHP 8.6 official images ship without pecl/pear, so grpc is built from the PECL source tarball.
+ARG GRPC_VERSION
 
 RUN set -eux \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
        autoconf \
+       curl \
+       ca-certificates \
        make \
        gcc \
        g++ \
@@ -14,7 +20,17 @@ RUN set -eux \
        zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pecl install grpc-stable && pecl clear-cache
+# Build the grpc extension from source (works on 8.3-8.6, NTS and ZTS)
+RUN set -eux \
+    && curl -fsSL -o /tmp/grpc.tgz "https://pecl.php.net/get/grpc-${GRPC_VERSION}.tgz" \
+    && mkdir -p /tmp/grpc-src \
+    && tar -xzf /tmp/grpc.tgz -C /tmp/grpc-src --strip-components=1 \
+    && cd /tmp/grpc-src \
+    && phpize \
+    && ./configure --with-php-config="$(command -v php-config)" \
+    && make -j"$(nproc)" \
+    && make install \
+    && rm -rf /tmp/grpc-src /tmp/grpc.tgz
 
 # Strip the built extension(s) to reduce size in the copied artifact
 RUN set -eux \

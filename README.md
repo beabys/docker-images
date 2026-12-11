@@ -18,11 +18,13 @@ Clone and build single-arch (host architecture):
 ```bash
 git clone https://github.com/beabys/docker-images.git
 cd docker-images
-docker build --build-arg PHP_FPM_VERSION=8.5.12-fpm -f php/Dockerfile-php-grpc -t beabys/php-grpc:local .
-docker run --rm beabys/php-grpc:local php -m | grep -i grpc
+docker build --build-arg PHP_FPM_VERSION=8.5.12-fpm --build-arg GRPC_VERSION=1.86.0 -f php/Dockerfile-php-grpc -t beabys/php-grpc:local .
+docker run --rm beabys/php-grpc:local php -m | grep -i '^grpc$'
 ```
 
-CI builds multi-arch (`linux/amd64` + `linux/arm64`) with `docker buildx` and pushes both platforms in one invocation.
+`GRPC_VERSION` defaults to `1.86.0` (latest stable PECL release); override it to pin another grpc version. The extension is compiled from the PECL source tarball rather than installed via `pecl`, because PHP 8.6 official images are built without PEAR and therefore ship no `pecl` binary.
+
+CI builds multi-arch (`linux/amd64` + `linux/arm64`) with `docker buildx` and pushes both platforms in one invocation. Published tags follow `<version>-fpm-grpc` (e.g. `8.6.0-fpm-grpc`), plus `latest` for `-latest` releases.
 
 ## Release
 
