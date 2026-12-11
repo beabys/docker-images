@@ -55,3 +55,5 @@ Adding a new image checklist:
 | Target | Variable | Example |
 | --- | --- | --- |
 | `php-tag` | `VERSION` (required; append `-latest` to repoint `:latest`) | `make php-tag VERSION=8.5.12` |
+| `grpc-latest` | `GRPC_LATEST_URL` (optional override) | `make grpc-latest` → `1.86.0` |
+| `grpc-version-check` | `GRPC_LATEST_URL` (optional override) | `make grpc-version-check` → `up to date (1.86.0)` |

@@ -20,14 +20,17 @@ RUN set -eux \
        zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Build the grpc extension from source (works on 8.3-8.6, NTS and ZTS)
+# Build the grpc extension from source (works on 8.3-8.6, NTS and ZTS).
+# PHP 8.6 removed the internal XtOffsetOf() macro; redefine it via CPPFLAGS
+# only on 8.6+ (grpc's config.m4 overwrites CFLAGS, so CPPFLAGS is the hook).
 RUN set -eux \
     && curl -fsSL -o /tmp/grpc.tgz "https://pecl.php.net/get/grpc-${GRPC_VERSION}.tgz" \
     && mkdir -p /tmp/grpc-src \
     && tar -xzf /tmp/grpc.tgz -C /tmp/grpc-src --strip-components=1 \
     && cd /tmp/grpc-src \
     && phpize \
-    && ./configure --with-php-config="$(command -v php-config)" \
+    && CPPFLAGS="$(php -r 'echo PHP_VERSION_ID >= 80600 ? "-DXtOffsetOf=offsetof" : "";')" \
+       ./configure --with-php-config="$(command -v php-config)" \
     && make -j"$(nproc)" \
     && make install \
     && rm -rf /tmp/grpc-src /tmp/grpc.tgz
