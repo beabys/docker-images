@@ -31,11 +31,11 @@ CI builds multi-arch (`linux/amd64` + `linux/arm64`) with `docker buildx` and pu
 Push a release tag:
 
 ```bash
-make php-tag VERSION=8.5.12           # publishes beabys/php-grpc:8.5.12-fpm-grpc
-make php-tag VERSION=8.5.12-latest    # also repoints :latest
+make php-tag VERSION=8.5.12           # pushes git tag php/8.5.12-fpm
+make php-tag VERSION=8.5.12-latest    # pushes git tag php/8.5.12-latest-fpm
 ```
 
-The make target pushes a git tag that GitHub Actions turns into a Docker Hub release. Requires `DOCKER_HUB_USERNAME` and `DOCKER_HUB_ACCESS_TOKEN` secrets configured in the repo.
+The make target pushes exactly one `-fpm` suffix; `VERSION=8.5.12` → `php/8.5.12-fpm`, `VERSION=8.5.12-latest` → `php/8.5.12-latest-fpm`. GitHub Actions turns the tag into a Docker Hub release tagged `8.5.12-fpm-grpc` (plus `latest` for the `-latest` form). Requires `DOCKER_HUB_USERNAME` and `DOCKER_HUB_ACCESS_TOKEN` secrets configured in the repo.
 
 ## Contribute
 

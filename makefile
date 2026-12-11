@@ -1,4 +1,4 @@
-PHP_TAG=php/$(VERSION)-fpm
+PHP_TAG=php/$(VERSION)
 
 .PHONY: php-tag
 php-tag:

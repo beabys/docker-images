@@ -36,22 +36,35 @@ jobs:
           # Parse version and detect latest from tag name
           # Tag format: php/x.y.z-fpm or php/x.y.z-latest-fpm
           TAG_NAME="${GITHUB_REF_NAME}"   # same value as github.ref_name
-          # Remove the php/ prefix -> x.y.z-fpm or x.y.z-latest-fpm
+          # Remove the php/ prefix
           TAG_PART="${TAG_NAME#php/}"
-          LATEST=false
+          # Require at least one -fpm suffix (tolerates legacy double -fpm-fpm)
           case "$TAG_PART" in
-            *-latest-fpm)
-              VERSION="${TAG_PART%-latest-fpm}"
-              LATEST=true
-              ;;
-            *-fpm)
-              VERSION="${TAG_PART%-fpm}"
-              ;;
+            *-fpm) ;;
             *)
               echo "Unsupported tag format: ${TAG_NAME} (expected php/x.y.z-fpm or php/x.y.z-latest-fpm)" >&2
               exit 1
               ;;
           esac
+          # Strip every trailing -fpm (legacy tags pushed as php/x.y.z-fpm-fpm)
+          while [[ "$TAG_PART" == *-fpm ]]; do
+            TAG_PART="${TAG_PART%-fpm}"
+          done
+          # Detect optional -latest flag
+          LATEST=false
+          case "$TAG_PART" in
+            *-latest)
+              VERSION="${TAG_PART%-latest}"
+              LATEST=true
+              ;;
+            *)
+              VERSION="$TAG_PART"
+              ;;
+          esac
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unsupported tag format: ${TAG_NAME} (expected php/x.y.z-fpm or php/x.y.z-latest-fpm)" >&2
+            exit 1
+          fi
           # Base image must stay FPM: php:<ver>-fpm
           echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "PHP_FPM_VERSION=${VERSION}-fpm" >> "$GITHUB_OUTPUT"
